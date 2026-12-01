@@ -1,0 +1,21 @@
+name = "itep-calificador"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Origen de la página publicada (GitHub Pages). Agrega otros separados por coma.
+ALLOWED_ORIGINS = "https://cnvq48ff.github.io"
+
+[ai]
+binding = "AI"
+
+# 10 calificaciones por minuto por IP (un examen usa 2).
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
+# Secretos (no van en este archivo):
+#   npx wrangler secret put ANTHROPIC_API_KEY
+#   npx wrangler secret put ACCESS_CODE      (opcional)
