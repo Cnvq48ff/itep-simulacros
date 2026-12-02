@@ -17,8 +17,9 @@ Siete simulacros de práctica de un examen de clasificación de inglés al estil
 ## Calificación
 
 - **Grammar, Listening y Reading:** se califican en el navegador **por bandas**, como en una prueba de clasificación. Cada pregunta tiene un nivel (A1, A2, B1 o B2). El acierto de cada banda se corrige por azar, y cada banda dominada (70 % corregido) suma 1 punto en la escala iTEP. Responder al azar da 0. Un A2 típico obtiene ≈ 2.5, un B1 ≈ 3.4, y quien domina B2 llega al máximo de estas secciones, 4.0.
-- **Writing:** Claude Opus 5.5 lo califica con una rúbrica iTEP 0–6. Los criterios son cumplimiento de la tarea, organización, gramática y vocabulario.
-- **Speaking:** Whisper (Workers AI) transcribe la grabación y mide palabras por minuto, pausas y confianza del reconocimiento. Después Claude lo califica en pronunciación (estimada), fluidez, gramática, vocabulario y contenido.
+- **Writing:** lo califica una IA con una rúbrica iTEP 0–6. Los criterios son cumplimiento de la tarea, organización, gramática y vocabulario.
+- **Speaking:** Whisper transcribe la grabación y mide palabras por minuto, pausas y confianza del reconocimiento. Después la IA califica pronunciación (estimada), fluidez, gramática, vocabulario y contenido.
+- **IA usada:** por defecto **Llama 3.3 70B en Cloudflare Workers AI, gratis**. Si algún día configuras una clave de Anthropic, el Worker pasa a usar Claude, que es más riguroso pero de pago.
 - **Global:** es el promedio de las 5 habilidades, igual que en iTEP, donde todas pesan lo mismo. De ahí sale el nivel MCER y la **clasificación 1–7**:
 
 | Global iTEP | Nivel | MCER | Resultado |
@@ -42,26 +43,21 @@ Los cortes se cambian en `js/config.js`.
 2. En *Settings → Pages*, elige *Deploy from a branch*, la rama `main` y la carpeta `/ (root)`.
 3. La página queda en `https://TU_USUARIO.github.io/NOMBRE_REPO/`.
 
-### 2. Calificador (Cloudflare Worker, plan gratuito)
-Necesitas una cuenta de Cloudflare y una clave de API de Anthropic (console.anthropic.com).
+### 2. Calificador (Cloudflare Worker, gratis)
+Solo necesitas una cuenta gratuita de Cloudflare. No pide tarjeta ni clave de API de pago.
 
 ```bash
 cd worker
 npm install
 npx wrangler login
-npx wrangler secret put ANTHROPIC_API_KEY
-npx wrangler secret put ACCESS_CODE   # opcional: código que das a tus estudiantes
-```
-
-Edita `ALLOWED_ORIGINS` en `worker/wrangler.toml` con `https://TU_USUARIO.github.io` y luego publica:
-
-```bash
 npx wrangler deploy
 ```
 
-Copia la URL que te devuelve (`https://itep-calificador.TU_CUENTA.workers.dev`) en `WORKER_URL`, dentro de `js/config.js`. Si configuraste ACCESS_CODE, pon también `PIDE_CODIGO: true`.
+`ALLOWED_ORIGINS` en `worker/wrangler.toml` ya apunta a `https://cnvq48ff.github.io`. Copia la URL que te devuelve el deploy (`https://itep-calificador.TU_CUENTA.workers.dev`) en `WORKER_URL`, dentro de `js/config.js`.
 
-**Costo aproximado:** con Claude Opus 5.5 ($4 / $20 por millón de tokens), cada examen cuesta unos USD 0,05–0,10 (Writing + Speaking). Whisper en Workers AI cabe en el plan gratuito con poco uso diario. El Worker limita las peticiones a 10 por minuto por IP.
+**Límite gratuito:** Workers AI regala 10.000 neuronas diarias, que se reinician a las 00:00 UTC. Cada examen gasta unas 390 (Writing ≈ 170, Speaking ≈ 170 + Whisper ≈ 47), o sea, unos **25 exámenes por día**. Si se acaban, la calificación da error, pero **nunca cobra**: el estudiante pulsa «Reintentar calificación» al día siguiente y sus respuestas siguen guardadas. El Worker además limita las peticiones a 10 por minuto por IP.
+
+Opcional: `npx wrangler secret put ACCESS_CODE` para exigir un código de acceso (y `PIDE_CODIGO: true` en `js/config.js`).
 
 ### 3. Sin internet (respaldo)
 Copia la carpeta y abre `index.html`. Todo funciona menos la calificación de Writing y Speaking, que queda "Error / reintentar" hasta que haya conexión. Las respuestas no se pierden: se califican al pulsar **Reintentar**. En algunos navegadores el micrófono no funciona al abrir el archivo localmente; para el Speaking usa la versión publicada.
