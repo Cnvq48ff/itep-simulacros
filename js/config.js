@@ -2,7 +2,7 @@
 window.CONFIG = {
   // URL del Cloudflare Worker que califica Writing y Speaking (ver README.md).
   // Vacía = el examen funciona, pero Writing y Speaking quedan "sin calificar".
-  WORKER_URL: "",
+  WORKER_URL: "https://itep-calificador.zack51485154.workers.dev",
 
   // Si el Worker tiene ACCESS_CODE, la página pide el código antes de empezar.
   PIDE_CODIGO: false,

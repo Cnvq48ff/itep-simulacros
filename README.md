@@ -19,6 +19,7 @@ Siete simulacros de práctica de un examen de clasificación de inglés al estil
 - **Grammar, Listening y Reading:** se califican en el navegador **por bandas**, como en una prueba de clasificación. Cada pregunta tiene un nivel (A1, A2, B1 o B2). El acierto de cada banda se corrige por azar, y cada banda dominada (70 % corregido) suma 1 punto en la escala iTEP. Responder al azar da 0. Un A2 típico obtiene ≈ 2.5, un B1 ≈ 3.4, y quien domina B2 llega al máximo de estas secciones, 4.0.
 - **Writing:** lo califica una IA con una rúbrica iTEP 0–6. Los criterios son cumplimiento de la tarea, organización, gramática y vocabulario.
 - **Speaking:** Whisper transcribe la grabación y mide palabras por minuto, pausas y confianza del reconocimiento. Después la IA califica pronunciación (estimada), fluidez, gramática, vocabulario y contenido.
+- **Calibración:** las notas de Writing y Speaking tienen tope 5.0, porque una respuesta de 150–200 palabras o 60 s no permite demostrar C2. En pruebas reales, un texto A2 sacó 2.0, uno B1 sacó 3.8 y uno muy bueno 5.0.
 - **IA usada:** por defecto **Llama 3.3 70B en Cloudflare Workers AI, gratis**. Si algún día configuras una clave de Anthropic, el Worker pasa a usar Claude, que es más riguroso pero de pago.
 - **Global:** es el promedio de las 5 habilidades, igual que en iTEP, donde todas pesan lo mismo. De ahí sale el nivel MCER y la **clasificación 1–7**:
 

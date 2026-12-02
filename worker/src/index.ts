@@ -29,7 +29,16 @@ const ESCALA = `iTEP band scale (0-6), aligned to CEFR:
 5 = C1: fluent, well-organized, precise; occasional minor slips only
 6 = C2: near-native precision, flexibility and nuance
 Use half points (e.g. 2.5) when performance is between two bands. Be as strict as an official iTEP rater:
-do NOT inflate. A short, simple answer with frequent errors is a 1.5-2.5, not a 3.`;
+do NOT inflate. Most university placement candidates score between 1.5 and 4.
+
+CALIBRATION ANCHORS for a short (150-200 word / 60 second) answer:
+- 1.5-2.0: simple sentences, frequent basic errors (he have, people is, missing subjects), very basic vocabulary, but the idea is clear.
+- 2.5-3.0: mostly simple sentences with some linking (because, but, also), several errors in verbs and prepositions, everyday vocabulary.
+- 3.5: clear paragraphs and examples, some complex sentences, occasional errors, adequate but common vocabulary.
+- 4.0-4.5: well organized and accurate, varied complex sentences (although, which, conditionals), good topic vocabulary, few errors. This is the typical score of a GOOD, competent essay.
+- 5.0: exceptional for this length: sophisticated, idiomatic, precise vocabulary and flawless control.
+- 5.5-6.0: NOT available in this short test; never give more than 5.
+A competent, well-organized answer with correct but standard language is a 4, NOT a 5 or 6.`;
 
 const RUBRICA_WRITING = `${ESCALA}
 
@@ -92,7 +101,8 @@ function json(data: unknown, status: number, headers: Record<string, string>): R
   return new Response(JSON.stringify(data), { status, headers: { ...headers, "content-type": "application/json; charset=utf-8" } });
 }
 const r1 = (x: number) => Math.round(x * 10) / 10;
-const clamp = (x: number) => Math.min(6, Math.max(0, Number.isFinite(x) ? x : 0));
+// Tope 5: una respuesta de 150-200 palabras o 60 s no permite demostrar C2.
+const clamp = (x: number) => Math.min(5, Math.max(0, Number.isFinite(x) ? x : 0));
 
 // ---------- llamada al modelo ----------
 const MODELO_GRATIS = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
