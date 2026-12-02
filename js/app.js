@@ -561,14 +561,14 @@
     const texto = (S.writing || "").trim();
     const palabras = contarPalabras(texto);
     if (palabras < 10) return { puntaje: 0, criterios: [], comentario: "No hubo respuesta suficiente para calificar (menos de 10 palabras).", palabras };
-    if (!C.WORKER_URL) throw new Error("Sin servidor de calificación configurado");
+    if (!C.WORKER_URL) throw new Error("Calificación automática aún no activada");
     const r = await llamarWorker("/grade/writing", JSON.stringify({ codigo: S.codigo, consigna: w.consigna, texto, palabras, min: w.min, max: w.max }));
     return { ...r, palabras };
   }
   async function calificarSpeaking() {
     const sp = simActual().speaking;
     if (S.speaking !== "grabado") return { puntaje: 0, criterios: [], comentario: "No hay grabación (" + S.speaking + ").", transcripcion: "" };
-    if (!C.WORKER_URL) throw new Error("Sin servidor de calificación configurado");
+    if (!C.WORKER_URL) throw new Error("Calificación automática aún no activada");
     const blob = await idbGet("speaking");
     if (!blob) return { puntaje: 0, criterios: [], comentario: "No se encontró la grabación en este equipo.", transcripcion: "" };
     const f = new FormData();
@@ -648,6 +648,7 @@
             fila("Writing", c.writing, c.writing?.palabras != null ? `${c.writing.palabras} palabras` : c.writing?.error),
             fila("Speaking", c.speaking, c.speaking?.error))),
         S.cambiosPestana ? h("p", { class: "aviso" }, `Salidas de la pestaña o recargas durante el examen: ${S.cambiosPestana}.`) : null,
+        pendientes.length && !C.WORKER_URL ? h("p", { class: "aviso" }, "La calificación automática de Writing y Speaking todavía no está activada en esta página. Tus respuestas y tu grabación quedaron guardadas en este equipo: cuando el docente la active, vuelve a esta página y pulsa «Reintentar calificación».") : null,
         pendientes.length ? h("button", { class: "pri", onclick: calificarAbiertas }, "Reintentar calificación") : null),
       detalleAbierta("Writing", c.writing, S.writing),
       detalleAbierta("Speaking", c.speaking, c.speaking?.transcripcion),
