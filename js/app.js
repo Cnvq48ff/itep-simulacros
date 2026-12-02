@@ -518,6 +518,13 @@
   }
 
   // ---------- calificación ----------
+  const MOTIVOS = {
+    "sin-microfono": "No se pudo usar el micrófono durante el examen (el navegador no dio permiso o no hay micrófono), así que no hubo grabación.",
+    perdido: "La grabación se interrumpió porque la página se recargó o se cerró mientras grababas.",
+    consumido: "La sección empezó pero no se guardó ninguna grabación.",
+    pendiente: "No se llegó a la sección de Speaking.",
+  };
+
   function puntajeMC(items, clave) {
     const banda = {};
     let ok = 0;
@@ -567,7 +574,7 @@
   }
   async function calificarSpeaking() {
     const sp = simActual().speaking;
-    if (S.speaking !== "grabado") return { puntaje: 0, criterios: [], comentario: "No hay grabación (" + S.speaking + ").", transcripcion: "" };
+    if (S.speaking !== "grabado") return { puntaje: 0, criterios: [], comentario: MOTIVOS[S.speaking] || "No hay grabación.", transcripcion: "", sinGrabacion: true };
     if (!C.WORKER_URL) throw new Error("Calificación automática aún no activada");
     const blob = await idbGet("speaking");
     if (!blob) return { puntaje: 0, criterios: [], comentario: "No se encontró la grabación en este equipo.", transcripcion: "" };
@@ -646,7 +653,7 @@
             fila("Listening", c.mc.listening, `${c.mc.listening.ok}/${c.mc.listening.n} correctas`),
             fila("Reading", c.mc.reading, `${c.mc.reading.ok}/${c.mc.reading.n} correctas`),
             fila("Writing", c.writing, c.writing?.palabras != null ? `${c.writing.palabras} palabras` : c.writing?.error),
-            fila("Speaking", c.speaking, c.speaking?.error))),
+            fila("Speaking", c.speaking, detalleSpeaking(c.speaking)))),
         S.cambiosPestana ? h("p", { class: "aviso" }, `Salidas de la pestaña o recargas durante el examen: ${S.cambiosPestana}.`) : null,
         pendientes.length && !C.WORKER_URL ? h("p", { class: "aviso" }, "La calificación automática de Writing y Speaking todavía no está activada en esta página. Tus respuestas y tu grabación quedaron guardadas en este equipo: cuando el docente la active, vuelve a esta página y pulsa «Reintentar calificación».") : null,
         pendientes.length ? h("button", { class: "pri", onclick: calificarAbiertas }, "Reintentar calificación") : null),
@@ -658,6 +665,15 @@
         h("button", { class: "sec", onclick: descargar }, "Descargar resultados (JSON)"),
         h("button", { class: "pri", onclick: () => { if (confirm("¿Cerrar estos resultados y volver al inicio? Quedan guardados en el historial.")) { S = null; localStorage.removeItem(KEY); inicio(); } } }, "Volver al inicio"))));
   }
+  function detalleSpeaking(x) {
+    if (!x || x.cargando) return "";
+    if (x.error) return x.error;
+    if (x.sinGrabacion || (!x.metricas && !x.criterios?.length)) return "Sin grabación: ver motivo abajo";
+    const m = x.metricas;
+    if (!m) return "";
+    if (!m.palabras) return "No se detectó voz en la grabación";
+    return `${m.segundos_con_voz} s hablando · ${m.palabras} palabras · ${m.palabras_por_minuto} pal./min`;
+  }
   function detalleAbierta(nombre, x, texto) {
     if (!x || x.cargando || x.error) return null;
     return h("section", { class: "tarjeta" },
@@ -665,7 +681,7 @@
       x.criterios?.length ? h("table", { class: "tabla" },
         h("tbody", {}, x.criterios.map((k) => h("tr", {}, h("th", {}, k.nombre), h("td", { class: "num-g" }, Number(k.puntaje).toFixed(1)), h("td", {}, k.comentario))))) : null,
       x.metricas ? h("p", { class: "nota" }, `Duración con voz: ${x.metricas.segundos_con_voz} s · palabras: ${x.metricas.palabras} · velocidad: ${x.metricas.palabras_por_minuto} ppm · pausas largas: ${x.metricas.pausas_largas}`) : null,
-      h("p", {}, x.comentario),
+      h("p", {}, (x.comentario || "").replace(/^No hay grabación \((.+)\)\.$/, (_, k) => MOTIVOS[k] || "No hay grabación.")),
       texto ? h("details", {}, h("summary", {}, nombre === "Speaking" ? "Transcripción de tu respuesta" : "Tu texto"), h("p", { class: "texto-usuario" }, texto)) : null);
   }
   function revisionMC() {
