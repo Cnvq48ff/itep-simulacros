@@ -5,7 +5,6 @@
   "use strict";
   const C = window.CONFIG;
   const sim = window.SIMULACROS[1];
-  const letras = ["A", "B", "C", "D"];
 
   // Respuestas de Cow: correctas salvo estas tres (preguntas difíciles, como le pasa a un B2 real).
   const FALLOS = { "g-10": 0, "g-23": 2, "l0-4": 1 };
@@ -77,7 +76,7 @@ To sum up, I think compulsory attendance is the best option, as long as it is ap
       const r = resp(clave(i), q), bien = r === q.correcta;
       return h("li", { class: bien ? "bien" : "malo" },
         h("p", {}, texto(q)),
-        h("p", { class: "nota" }, `Cow: ${letras[r]}. ${ops(q)[r]} ${bien ? "✔" : `✘ · Correcta: ${letras[q.correcta]}. ${ops(q)[q.correcta]}`} · Nivel ${q.nivel}`),
+        h("p", { class: "nota" }, `${q.partes ? "Cow marcó como error" : "Cow"}: «${ops(q)[r]}» ${bien ? "✔" : `✘ · Correcta: «${ops(q)[q.correcta]}»`} · Nivel ${q.nivel}`),
         !bien && q.explicacion ? h("p", { class: "nota" }, q.explicacion) : null);
     }));
   }
@@ -128,4 +127,9 @@ To sum up, I think compulsory attendance is the best option, as long as it is ap
       h("details", {}, h("summary", {}, `Grammar (${G.ok}/${G.n})`), lista(sim.grammar.items, (i) => `g-${i}`)),
       sim.listening.map((l, j) => h("details", {}, h("summary", {}, `Listening · Parte ${j + 1}: ${l.titulo}`), lista(l.preguntas, (i) => `l${j}-${i}`))),
       sim.reading.map((r, j) => h("details", {}, h("summary", {}, `Reading · Parte ${j + 1}: ${r.titulo}`), lista(r.preguntas, (i) => `r${j}-${i}`))))));
+
+  // Al imprimir (o con ?pdf) se despliegan todas las respuestas.
+  const abrirTodo = () => document.querySelectorAll("details").forEach((d) => (d.open = true));
+  window.addEventListener("beforeprint", abrirTodo);
+  if (new URLSearchParams(location.search).has("pdf")) abrirTodo();
 })();

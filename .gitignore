@@ -1,3 +1,4 @@
 _fuentes/
 node_modules/
 .wrangler/
+*.pdf
