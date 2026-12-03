@@ -207,7 +207,8 @@
             h("ul", {},
               h("li", {}, "Las secciones van en orden fijo y no se puede volver a una sección terminada."),
               h("li", {}, "Cada sección tiene su propio tiempo. Al llegar a 0 pasa sola a la siguiente; lo no contestado cuenta como incorrecto."),
-              h("li", {}, "Listening: la Parte 1 se escucha máximo 2 veces y la Parte 2 una sola vez. No se puede pausar ni adelantar."),
+              h("li", {}, "Listening: primero el audio y después las preguntas. La Parte 1 se escucha máximo 2 veces y la Parte 2 una sola vez. No se puede pausar ni adelantar."),
+              h("li", {}, "Para terminar una sección antes de tiempo debes responder todas sus preguntas."),
               h("li", {}, "Reading: cada lectura solo se ve durante su tiempo."),
               h("li", {}, "Writing: se escribe sin corrector y sin pegar texto."),
               h("li", {}, "Speaking: 30 s para preparar y 60 s de grabación automática."),
@@ -219,6 +220,7 @@
           error,
           h("button", { type: "submit", class: "pri grande" }, "Empezar examen")),
         hist.length ? historial(hist) : null,
+        h("p", { class: "centrado" }, h("a", { href: "ejemplo-b2.html" }, "¿Cómo se ve un nivel B2? Mira el intento de ejemplo de Cow →")),
         h("footer", { class: "creditos" },
           "Audios de Listening: VOA Learning English (dominio público), learningenglish.voanews.com. ",
           "Simulacro de práctica no oficial; no está afiliado a iTEP International.")));
@@ -249,7 +251,8 @@
     grammar: (s) => [`${s.grammar.items.length} preguntas. Completa la oración o identifica la parte incorrecta.`, "Puedes moverte entre las preguntas de esta sección mientras quede tiempo."],
     listening: (s, i) => [
       i === 0 ? "Vas a escuchar una conversación. Puedes reproducirla máximo 2 veces." : "Vas a escuchar una charla. Solo se reproduce UNA vez.",
-      "Las preguntas aparecen cuando termina la primera reproducción. No se puede pausar ni adelantar.",
+      "Primero escuchas el audio; luego pulsas «Siguiente» y aparecen las preguntas. Al pasar a las preguntas ya no puedes volver a escucharlo.",
+      "El audio no se puede pausar ni adelantar.",
       `${s.listening[i].preguntas.length} preguntas.`],
     reading: (s, i) => [`Lee el texto y responde ${s.reading[i].preguntas.length} preguntas.`, "El texto desaparece cuando se acaba el tiempo."],
     writing: (s) => [`Escribe entre ${s.writing.min} y ${s.writing.max} palabras.`, "Sin corrector ortográfico y sin pegar texto. Se entrega sola al acabar el tiempo."],
@@ -288,12 +291,26 @@
     if (S.fin <= ahora() && p.k !== "speaking") return siguiente();
     ({ grammar: vistaGrammar, listening: vistaListening, reading: vistaReading, writing: vistaWriting, speaking: vistaSpeaking })[p.k](p);
   }
-  function botonTerminar() {
-    return h("button", {
-      class: "sec", onclick: () => {
+  // faltan(): devuelve un texto con lo que falta, o null si la sección se puede terminar.
+  function botonTerminar(faltan) {
+    const aviso = h("p", { class: "error", role: "alert" });
+    const boton = h("button", {
+      class: "pri", onclick: () => {
+        const f = faltan ? faltan() : null;
+        if (f) { aviso.textContent = f; return; }
+        aviso.textContent = "";
         if (confirm("¿Terminar esta sección? No podrás volver a ella.")) siguiente();
       },
     }, "Terminar sección →");
+    return h("div", { class: "terminar" }, aviso, boton);
+  }
+  // Para preguntas de opción múltiple: lista los números sin responder.
+  function faltanPreguntas(claves) {
+    return () => {
+      const sin = claves.map((k, i) => (S.resp[k] == null ? i + 1 : null)).filter((x) => x != null);
+      if (!sin.length) return null;
+      return sin.length === 1 ? `Te falta responder la pregunta ${sin[0]}.` : `Te faltan ${sin.length} preguntas: ${sin.join(", ")}.`;
+    };
   }
 
   // ---------- preguntas de opción múltiple ----------
@@ -324,7 +341,7 @@
           h("button", { class: "sec", disabled: idx === 0 || null, onclick: () => { idx--; pintar(); } }, "← Anterior"),
           idx < items.length - 1
             ? h("button", { class: "pri", onclick: () => { idx++; pintar(); } }, "Siguiente →")
-            : botonTerminar()));
+            : botonTerminar(faltanPreguntas(items.map((_, i) => `g-${i}`)))));
       mapa.replaceChildren(...items.map((_, i) => h("button", {
         class: `num ${S.resp[`g-${i}`] != null ? "resp" : ""} ${i === idx ? "act" : ""}`,
         onclick: () => { idx = i; pintar(); }, "aria-label": `Pregunta ${i + 1}`,
@@ -337,19 +354,22 @@
     arrancarReloj(siguiente);
   }
 
+  // Listening en dos pantallas: primero el audio; con "Siguiente" se pasa a las preguntas
+  // y ya no se puede volver a escuchar (aunque queden reproducciones).
   function vistaListening(p) {
     const parte = simActual().listening[p.i];
     const kp = `l${p.i}`;
-    const usadas = S.plays[kp] || 0;
+    S.lfase = S.lfase || {};
+    if (S.lfase[kp] === "preguntas") return listeningPreguntas(p, parte, kp);
     const quedan = () => parte.reproducciones - (S.plays[kp] || 0);
     const barra = h("div", { class: "progreso" }, h("div", { class: "lleno" }));
     const estado = h("p", { class: "nota", "aria-live": "polite" });
-    const preguntas = h("div", { class: "preguntas", hidden: usadas === 0 || null },
-      parte.preguntas.map((q, i) => pregunta(`${kp}-${i}`, q, i + 1)));
     const boton = h("button", { class: "pri grande", onclick: reproducir });
-    const pintarBoton = (sonando) => {
+    const seguir = h("button", { class: "pri", onclick: irAPreguntas }, "Siguiente: ir a las preguntas →");
+    const pintar = (sonando) => {
       boton.disabled = sonando || quedan() <= 0;
       boton.textContent = sonando ? "🔊 Reproduciendo…" : quedan() > 0 ? `▶ Reproducir audio (te quedan ${quedan()})` : "Ya no quedan reproducciones";
+      seguir.disabled = !(S.plays[kp] > 0);
     };
     function reproducir() {
       if (quedan() <= 0 || audioActual) return;
@@ -363,23 +383,42 @@
       a.onended = () => {
         audioActual = null;
         barra.firstChild.style.width = "100%";
-        preguntas.hidden = false;
-        estado.textContent = "Audio terminado. Responde las preguntas.";
-        pintarBoton(false);
+        estado.textContent = quedan() > 0
+          ? "Audio terminado. Puedes escucharlo otra vez o pulsar «Siguiente» para ir a las preguntas."
+          : "Audio terminado. Pulsa «Siguiente» para ir a las preguntas.";
+        pintar(false);
       };
-      a.onerror = () => { audioActual = null; estado.textContent = "No se pudo cargar el audio. Avísale a tu docente."; pintarBoton(false); };
-      a.play().catch(() => { estado.textContent = "El navegador bloqueó el audio; vuelve a pulsar."; S.plays[kp]--; audioActual = null; guardar(); pintarBoton(false); });
-      pintarBoton(true);
-      estado.textContent = "Escucha con atención.";
+      a.onerror = () => { audioActual = null; estado.textContent = "No se pudo cargar el audio. Avísale a tu docente."; pintar(false); };
+      a.play().catch(() => { estado.textContent = "El navegador bloqueó el audio; vuelve a pulsar."; S.plays[kp]--; audioActual = null; guardar(); pintar(false); });
+      pintar(true);
+      estado.textContent = "Escucha con atención. Las preguntas vienen después del audio.";
     }
-    pintarBoton(false);
-    if (usadas > 0) estado.textContent = "Responde las preguntas.";
+    function irAPreguntas() {
+      if (!(S.plays[kp] > 0)) return;
+      if (audioActual && !confirm("El audio todavía no termina. Si sigues, se detiene y no podrás volver a escucharlo. ¿Ir a las preguntas?")) return;
+      if (!audioActual && quedan() > 0 && !confirm("Todavía puedes escuchar el audio otra vez. Si sigues, ya no podrás volver a escucharlo. ¿Ir a las preguntas?")) return;
+      S.lfase[kp] = "preguntas";
+      guardar();
+      correr(); // limpia (detiene el audio) y muestra las preguntas con el mismo reloj
+    }
+    pintar(false);
+    estado.textContent = S.plays[kp] > 0
+      ? "Ya escuchaste el audio. Pulsa «Siguiente» para ir a las preguntas."
+      : "Pulsa «Reproducir» cuando estés listo. Las preguntas vienen después del audio.";
     app.append(cabecera(p.nombre, true),
       h("main", { class: "centro" },
         h("section", { class: "tarjeta audio" },
           h("h2", {}, parte.titulo), h("p", { class: "nota" }, parte.contexto), boton, barra, estado),
-        preguntas,
-        h("div", { class: "acciones" }, botonTerminar())));
+        h("div", { class: "acciones" }, seguir)));
+    arrancarReloj(siguiente);
+  }
+  function listeningPreguntas(p, parte, kp) {
+    const claves = parte.preguntas.map((_, i) => `${kp}-${i}`);
+    app.append(cabecera(p.nombre, true),
+      h("main", { class: "centro" },
+        h("section", { class: "tarjeta" }, h("h2", {}, parte.titulo), h("p", { class: "nota" }, "Responde las preguntas sobre el audio que escuchaste. El audio ya no se puede volver a reproducir.")),
+        h("div", { class: "preguntas" }, parte.preguntas.map((q, i) => pregunta(claves[i], q, i + 1))),
+        h("div", { class: "acciones" }, botonTerminar(faltanPreguntas(claves)))));
     arrancarReloj(siguiente);
   }
 
@@ -391,7 +430,7 @@
     app.append(cabecera(p.nombre, true),
       h("main", { class: "dos-col" }, texto,
         h("div", { class: "preguntas" }, parte.preguntas.map((q, i) => pregunta(`${kp}-${i}`, q, i + 1)),
-          h("div", { class: "acciones" }, botonTerminar()))));
+          h("div", { class: "acciones" }, botonTerminar(faltanPreguntas(parte.preguntas.map((_, i) => `${kp}-${i}`)))))));
     arrancarReloj(siguiente);
   }
 
@@ -413,7 +452,8 @@
     app.append(cabecera(p.nombre, true),
       h("main", { class: "centro" },
         h("section", { class: "tarjeta" }, h("h2", {}, "Tarea"), w.consigna.split("\n").map((l) => h("p", {}, l))),
-        area, h("div", { class: "acciones" }, cuenta, botonTerminar())));
+        area, h("div", { class: "acciones" }, cuenta, botonTerminar(() =>
+          contarPalabras(area.value) < 10 ? `Escribe tu respuesta antes de terminar (meta: ${w.min}–${w.max} palabras).` : null))));
     area.focus();
     arrancarReloj(() => { S.writing = area.value; guardar(); siguiente(); });
   }
@@ -558,7 +598,12 @@
     return { grammar: g, listening: l, reading: r };
   }
   async function llamarWorker(ruta, cuerpo) {
-    const res = await fetch(C.WORKER_URL.replace(/\/$/, "") + ruta, { method: "POST", body: cuerpo, headers: cuerpo instanceof FormData ? {} : { "content-type": "application/json" } });
+    let res;
+    try {
+      res = await fetch(C.WORKER_URL.replace(/\/$/, "") + ruta, { method: "POST", body: cuerpo, headers: cuerpo instanceof FormData ? {} : { "content-type": "application/json" } });
+    } catch {
+      throw new Error("Sin conexión con el calificador (revisa tu internet y pulsa «Reintentar calificación»)");
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
     return data;
