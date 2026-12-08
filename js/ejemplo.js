@@ -1,37 +1,27 @@
-/* Intento de ejemplo: "Cow", Simulacro 1, nivel B2.
+/* Intentos de ejemplo: "Cow", nivel B2, para cada simulacro (ejemplo-b2.html?sim=N).
  * Usa los datos originales de data/sim1.js (sin mezclar) y la misma fórmula de calificación que la app.
  */
 (() => {
   "use strict";
   const C = window.CONFIG;
-  const sim = window.SIMULACROS[1];
+  const ID = Math.min(15, Math.max(1, parseInt(new URLSearchParams(location.search).get("sim"), 10) || 1));
+  const sim = window.SIMULACROS[ID];
+  const cow = window.COW[ID];
+  const notas = window.COW_NOTAS[ID];
 
-  // Respuestas de Cow: correctas salvo estas tres (preguntas difíciles, como le pasa a un B2 real).
-  const FALLOS = { "g-10": 0, "g-23": 2, "l0-4": 1 };
+  // Perfil de Cow (B2): falla las palabras C1 de Grammar, el último ítem B2 de "encontrar el error"
+  // y, si el Listening tiene 3 o más preguntas B2, la última de ellas. Todo lo demás, correcto.
+  const FALLOS = {};
+  sim.grammar.items.forEach((q, i) => { if (q.nivel === "C1") FALLOS[`g-${i}`] = (q.correcta + 1) % 4; });
+  const ultB2 = sim.grammar.items.map((q, i) => (q.partes && q.nivel === "B2" ? i : -1)).filter((i) => i >= 0).at(-1);
+  FALLOS[`g-${ultB2}`] = (sim.grammar.items[ultB2].correcta + 1) % 4;
+  const lB2 = sim.listening.flatMap((l, j) => l.preguntas.map((q, i) => (q.nivel === "B2" ? [j, i, q] : null))).filter(Boolean);
+  if (lB2.length >= 3) { const [j, i, q] = lB2.at(-1); FALLOS[`l${j}-${i}`] = (q.correcta + 1) % 4; }
   const resp = (clave, q) => (clave in FALLOS ? FALLOS[clave] : q.correcta);
 
-  const ENSAYO = `In my opinion, universities should require students to attend classes, although there should be some flexibility for special cases.
-
-The main reason is that going to class helps students stay organized. When attendance is optional, it is very easy to postpone studying until the last week, and then the material becomes overwhelming. For example, last year I took a history course where attendance was not controlled, and many of my classmates only appeared on exam days. Most of them got lower grades than the students who went regularly.
-
-Another reason is that lessons are more than a list of facts. In class we can discuss ideas, ask questions and work in groups, which helps us understand the topic more deeply than just reading the slides at home.
-
-On the other hand, I understand that some students have jobs or need to take care of their families. For this reason, universities should allow a reasonable number of absences, maybe three or four per semester, without any penalty.
-
-To sum up, I think compulsory attendance is the best option, as long as it is applied with common sense.`;
-
-  // Resultado real del calificador gratuito (Llama 3.3 70B), 2026-12-02, dos corridas con el mismo resultado.
-  const WRITING = {
-    puntaje: 4.8,
-    criterios: [
-      ["Cumplimiento de la tarea", 5, "Desarrolla su opinión con razones y ejemplos específicos, y alcanza la longitud requerida."],
-      ["Organización y cohesión", 5, "Bien organizada, con introducción clara, razones y ejemplos que apoyan la opinión, y una conclusión coherente."],
-      ["Gramática", 4.5, "Buen control de las estructuras gramaticales, con pequeñas imperfecciones."],
-      ["Vocabulario", 4.5, "Vocabulario adecuado y preciso, aunque no muy variado ni sofisticado."],
-    ],
-  };
-
-  const HABLA = `Well, one place I really enjoy visiting in my city is the botanical garden, which is about twenty minutes from my house by bus. I usually go there on Sunday mornings, when it's not too crowded. I like walking around the different areas, especially the greenhouse with tropical plants, and sometimes I just sit on a bench and read a book for an hour or so. What makes it special for me is that it's one of the few quiet places in the city. During the week I'm always busy with classes and work, so going there helps me relax and clear my mind. Also, I used to go there with my grandfather when I was a child, so it brings back really good memories. That's why I'd recommend it to anyone who visits my city.`;
+  const ENSAYO = cow.ensayo;
+  const WRITING = notas;
+  const HABLA = cow.habla;
   const SPEAKING = { puntaje: 4.0 }; // referencia según la rúbrica (ver nota en la página)
 
   // ---- misma fórmula por bandas que js/app.js ----
@@ -84,9 +74,10 @@ To sum up, I think compulsory attendance is the best option, as long as it is ap
 
   document.getElementById("app").replaceChildren(h("main", { class: "centro resultados" },
     h("p", {}, h("a", { href: "./" }, "← Volver a los simulacros")),
-    h("h1", {}, "Ejemplo de intento: Cow (nivel B2)"),
-    h("p", { class: "lead" }, "Así se ve un intento completo del Simulacro 1 que llega al nivel más alto de clasificación. Úsalo como referencia de lo que significa \"B2\" en cada habilidad."),
-    h("p", { class: "aviso" }, "Este ejemplo muestra las respuestas del Simulacro 1. Si todavía no lo has hecho, hazlo primero y mira esto después."),
+    h("nav", { class: "sims-ejemplo" }, Object.keys(window.COW).map((n) => h("a", { href: `?sim=${n}`, class: +n === ID ? "act" : null }, `Simulacro ${n}`))),
+    h("h1", {}, `Ejemplo de intento: Cow (nivel B2) · Simulacro ${ID}`),
+    h("p", { class: "lead" }, `Así se ve un intento completo del Simulacro ${ID} que llega al nivel más alto de clasificación. Úsalo como referencia de lo que significa "B2" en cada habilidad.`),
+    h("p", { class: "aviso" }, `Este ejemplo muestra las respuestas del Simulacro ${ID}. Si todavía no lo has hecho, hazlo primero y mira esto después.`),
     h("section", { class: "tarjeta" },
       h("div", { class: `veredicto ${cl.aprueba ? "ok" : "mal"}` },
         h("div", {}, h("span", { class: "grande-num" }, `Nivel ${cl.nivel}`), h("span", {}, ` ${cl.mcer}`)),
@@ -95,32 +86,31 @@ To sum up, I think compulsory attendance is the best option, as long as it is ap
       h("table", { class: "tabla" },
         h("thead", {}, h("tr", {}, ["Habilidad", "iTEP 0–6", "MCER", "Detalle"].map((t) => h("th", {}, t)))),
         h("tbody", {},
-          fila("Grammar", G.puntaje, `${G.ok}/${G.n} correctas (falló 1 de B1 y 1 de B2)`),
-          fila("Listening", L.puntaje, `${L.ok}/${L.n} correctas (falló 1 de B2)`),
+          fila("Grammar", G.puntaje, `${G.ok}/${G.n} correctas (falló las 2 palabras C1 y 1 ítem B2)`),
+          fila("Listening", L.puntaje, `${L.ok}/${L.n} correctas${L.ok < L.n ? " (falló 1 de B2)" : ""}`),
           fila("Reading", R.puntaje, `${R.ok}/${R.n} correctas`),
-          fila("Writing", WRITING.puntaje, "186 palabras · calificado por el calificador real"),
+          fila("Writing", WRITING.puntaje, `${WRITING.palabras} palabras · calificado por el calificador real`),
           fila("Speaking", SPEAKING.puntaje, "≈150 palabras en 60 s · puntaje de referencia")))),
 
     h("section", { class: "tarjeta" },
       h("h2", {}, "Qué hace a Cow un B2"),
       h("ul", {},
-        h("li", {}, h("strong", {}, "Grammar: "), "domina todo lo de A1–A2 y casi todo B1 (tiempos perfectos, pasiva, condicionales). Falla solo en estructuras raras de B2, como la inversión después de «Hardly»."),
-        h("li", {}, h("strong", {}, "Listening: "), "entiende ideas principales, datos (fechas, cifras) y razones. Falla una pregunta de inferencia, la de «por qué el final sorprende», que exige captar la ironía."),
-        h("li", {}, h("strong", {}, "Reading: "), "responde también las preguntas de vocabulario en contexto («spread», «justify») y de idea principal, que son las que separan B1 de B2."),
-        h("li", {}, h("strong", {}, "Writing: "), "toma una posición clara, la apoya con un ejemplo personal concreto, reconoce el otro lado («On the other hand…») y cierra con una conclusión que matiza («as long as…»). Usa oraciones complejas (although, when, which) casi sin errores."),
-        h("li", {}, h("strong", {}, "Speaking: "), "habla los 60 segundos sin pausas largas (unas 150 palabras), responde las tres partes de la pregunta (dónde, qué hace, por qué) y usa estructuras como «used to», «What makes it special is…», «That's why I'd recommend…»."))),
+        h("li", {}, h("strong", {}, "Grammar: "), "reconoce todo el vocabulario básico e intermedio y casi todo el de B2 (palabras como «proceed», «reluctant», «implement»), y detecta los errores de tiempos, condicionales y pasiva. Falla las 2 palabras C1, que la mayoría no conoce, y una estructura rara de B2. Conocer esas palabras C1 es lo que subiría Grammar por encima de 4.0."),
+        h("li", {}, h("strong", {}, "Listening: "), "entiende ideas principales, datos (fechas, cifras) y razones, y pasa a las preguntas sin necesitar siempre la segunda reproducción. Si falla, es en una pregunta de inferencia de nivel B2, de las que exigen entender lo que no se dice directamente."),
+        h("li", {}, h("strong", {}, "Reading: "), "responde también las preguntas de vocabulario en contexto y de idea principal o intención del autor, que son las que separan B1 de B2."),
+        h("li", {}, h("strong", {}, "Writing: "), "toma una posición clara, la apoya con un ejemplo personal concreto, reconoce el otro lado («On the other hand…», «However…») y cierra con una conclusión que matiza («as long as…», «provided that…»). Usa oraciones complejas casi sin errores y respeta el límite de 150–200 palabras."),
+        h("li", {}, h("strong", {}, "Speaking: "), "habla los 60 segundos sin pausas largas (unas 130 palabras), responde todas las partes de la pregunta en orden y usa estructuras variadas («used to», «What I like most is…», «I'd…», «If I could…»)."))),
 
-    h("section", { class: "tarjeta" }, h("h2", {}, "Writing de Cow: 4.8 / 6"),
+    h("section", { class: "tarjeta" }, h("h2", {}, `Writing de Cow: ${WRITING.puntaje.toFixed(1)} / 6`),
       h("p", { class: "nota" }, sim.writing.consigna),
       h("p", { class: "texto-usuario" }, ENSAYO),
       h("table", { class: "tabla" }, h("tbody", {}, WRITING.criterios.map(([n, p, c]) => h("tr", {}, h("th", {}, n), h("td", { class: "num-g" }, p.toFixed(1)), h("td", {}, c))))),
-      h("p", {}, h("strong", {}, "Para subir aún más: "), "usar vocabulario más preciso o académico (p. ej. «mandatory», «self-discipline», «engagement») y variar los conectores en lugar de repetir «reason»."),
-      h("p", { class: "nota" }, "Notas y comentarios por criterio del calificador gratuito (Llama 3.3 70B), con la misma rúbrica que usa la app.")),
+      h("p", { class: "nota" }, "Notas y comentarios por criterio del calificador gratuito (Llama 3.3 70B), con la misma rúbrica que usa la app. El ensayo es de nivel B2 alto: un B2 con algunos errores más sacaría alrededor de 4.0.")),
 
     h("section", { class: "tarjeta" }, h("h2", {}, "Speaking de Cow: 4.0 / 6 (referencia)"),
       h("p", { class: "nota" }, sim.speaking.consigna),
       h("p", { class: "texto-usuario" }, HABLA),
-      h("p", {}, "Por qué es B2: responde todo lo que se pregunta, organiza la respuesta (lugar → qué hace → por qué → recomendación), mantiene un ritmo natural de unas 150 palabras por minuto y usa estructuras variadas sin errores que confundan."),
+      h("p", {}, "Por qué es B2: responde todo lo que se pregunta, organiza la respuesta en un orden lógico, mantiene un ritmo natural de unas 130 palabras por minuto y usa estructuras variadas sin errores que confundan."),
       h("p", { class: "nota" }, "Esta respuesta es un ejemplo escrito, así que no pasó por el calificador (que necesita una grabación de voz). El 4.0 es el puntaje que le corresponde según la rúbrica de la app para una respuesta así dicha con pronunciación clara.")),
 
     h("section", { class: "tarjeta" }, h("h2", {}, "Todas las respuestas de Cow"),

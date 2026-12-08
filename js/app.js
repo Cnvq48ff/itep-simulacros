@@ -220,7 +220,7 @@
           error,
           h("button", { type: "submit", class: "pri grande" }, "Empezar examen")),
         hist.length ? historial(hist) : null,
-        h("p", { class: "centrado" }, h("a", { href: "ejemplo-b2.html" }, "¿Cómo se ve un nivel B2? Mira el intento de ejemplo de Cow →")),
+        h("p", { class: "centrado" }, h("a", { href: "ejemplo-b2.html" }, "¿Cómo se ve un nivel B2? Mira los intentos de ejemplo de Cow →")),
         h("footer", { class: "creditos" },
           "Audios de Listening: VOA Learning English (dominio público), learningenglish.voanews.com. ",
           "Simulacro de práctica no oficial; no está afiliado a iTEP International.")));
@@ -708,6 +708,7 @@
       h("div", { class: "acciones no-print" },
         h("button", { class: "sec", onclick: () => window.print() }, "Imprimir / guardar PDF"),
         h("button", { class: "sec", onclick: descargar }, "Descargar resultados (JSON)"),
+        h("a", { class: "boton-sec", href: `ejemplo-b2.html?sim=${S.simId}` }, "Ver el intento B2 de referencia"),
         h("button", { class: "pri", onclick: () => { if (confirm("¿Cerrar estos resultados y volver al inicio? Quedan guardados en el historial.")) { S = null; localStorage.removeItem(KEY); inicio(); } } }, "Volver al inicio"))));
   }
   function detalleSpeaking(x) {

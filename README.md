@@ -1,10 +1,10 @@
-# Simulacros tipo iTEP (7 exámenes)
+# Simulacros tipo iTEP (15 exámenes)
 
-Siete simulacros de práctica de un examen de clasificación de inglés al estilo iTEP Academic, con calificación automática de las cinco habilidades.
+Quince simulacros de práctica de un examen de clasificación de inglés al estilo iTEP Academic, con calificación automática de las cinco habilidades.
 
 | Sección | Contenido | Tiempo |
 |---|---|---|
-| Grammar | 25 preguntas: 13 para completar y 12 para encontrar el error | 8 min |
+| Grammar | 25 preguntas: 13 de «qué palabra encaja» (de palabras básicas A1 a vocabulario poco conocido C1) y 12 para encontrar el error | 8 min |
 | Listening 1 | Conversación (VOA *Let's Learn English*), máximo 2 reproducciones | duración del audio × 2 + 2:30 min |
 | Listening 2 | Charla (VOA Learning English), 1 sola reproducción | duración del audio + 2:30 min |
 | Reading 1 | Texto corto (unas 200 palabras), 4 preguntas | 6 min |
@@ -16,7 +16,7 @@ Siete simulacros de práctica de un examen de clasificación de inglés al estil
 
 ## Calificación
 
-- **Grammar, Listening y Reading:** se califican en el navegador **por bandas**, como en una prueba de clasificación. Cada pregunta tiene un nivel (A1, A2, B1 o B2). El acierto de cada banda se corrige por azar, y cada banda dominada (70 % corregido) suma 1 punto en la escala iTEP. Responder al azar da 0. Un A2 típico obtiene ≈ 2.5, un B1 ≈ 3.4, y quien domina B2 llega al máximo de estas secciones, 4.0.
+- **Grammar, Listening y Reading:** se califican en el navegador **por bandas**, como en una prueba de clasificación. Cada pregunta tiene un nivel (A1, A2, B1, B2 y, en Grammar, C1). El acierto de cada banda se corrige por azar, y cada banda dominada (70 % corregido) suma 1 punto en la escala iTEP. Responder al azar da 0. Un A2 típico obtiene ≈ 2.5, un B1 ≈ 3.4 y quien domina B2 llega a 4.0. En Grammar, conocer el vocabulario C1 puede subir hasta 5.0.
 - **Writing:** lo califica una IA con una rúbrica iTEP 0–6. Los criterios son cumplimiento de la tarea, organización, gramática y vocabulario.
 - **Speaking:** Whisper transcribe la grabación y mide palabras por minuto, pausas y confianza del reconocimiento. Después la IA califica pronunciación (estimada), fluidez, gramática, vocabulario y contenido.
 - **Calibración:** las notas de Writing y Speaking tienen tope 5.0, porque una respuesta de 150–200 palabras o 60 s no permite demostrar C2. En pruebas reales, un texto A2 sacó 2.0, uno B1 sacó 3.8 y uno muy bueno 5.0.
@@ -62,6 +62,9 @@ Opcional: `npx wrangler secret put ACCESS_CODE` para exigir un código de acceso
 
 ### 3. Sin internet (respaldo)
 Copia la carpeta y abre `index.html`. Todo funciona menos la calificación de Writing y Speaking, que queda "Error / reintentar" hasta que haya conexión. Las respuestas no se pierden: se califican al pulsar **Reintentar**. En algunos navegadores el micrófono no funciona al abrir el archivo localmente; para el Speaking usa la versión publicada.
+
+## Intentos de referencia (Cow, nivel B2)
+`ejemplo-b2.html?sim=N` muestra un intento completo de nivel B2 para cada simulacro: respuestas, ensayo calificado por el calificador real, respuesta de Speaking y qué hace que cada habilidad sea B2. Se enlaza desde el inicio y desde los resultados de cada simulacro.
 
 ## Requisitos del equipo
 Chrome, Edge o Firefox recientes, audífonos o parlantes y micrófono. Calcula unos 80 minutos.

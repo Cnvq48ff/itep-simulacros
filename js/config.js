@@ -11,7 +11,7 @@ window.CONFIG = {
   // cada nivel (A1, A2, B1, B2) suma hasta 1 punto en la escala iTEP.
   // El acierto de cada banda se corrige por azar (4 opciones = 25 %) y
   // la banda se considera dominada con DOMINIO de acierto corregido.
-  BANDAS: ["A1", "A2", "B1", "B2"],
+  BANDAS: ["A1", "A2", "B1", "B2", "C1"],
   AZAR: 0.25,
   DOMINIO: 0.7,
 

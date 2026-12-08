@@ -119,3 +119,8 @@ summary { cursor: pointer; font-weight: 600; }
   .revision li { break-inside: avoid; }
   @page { margin: 14mm 12mm; }
 }
+.sims-ejemplo { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: 1rem; }
+.sims-ejemplo a { padding: .25rem .6rem; border: 1px solid var(--borde); border-radius: 99px; text-decoration: none; color: var(--texto); font-size: .85rem; background: #fff; }
+.sims-ejemplo a.act { background: var(--pri); color: #fff; border-color: var(--pri); }
+a.boton-sec { display: inline-block; padding: .55rem 1rem; border: 1px solid var(--borde); border-radius: 8px; background: #fff; color: var(--texto); text-decoration: none; }
+@media print { .sims-ejemplo { display: none; } }
