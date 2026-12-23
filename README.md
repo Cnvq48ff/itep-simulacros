@@ -71,3 +71,9 @@ Chrome, Edge o Firefox recientes, audífonos o parlantes y micrófono. Calcula u
 
 ## Créditos
 Ver [CREDITOS.md](CREDITOS.md). Es un simulacro de práctica **no oficial**, sin afiliación con iTEP International.
+
+## Licencia
+El código está bajo la [licencia MIT](LICENSE): puedes usarlo, modificarlo y compartirlo si conservas el aviso de derechos y el texto de la licencia. Se entrega sin garantía.
+
+También cubre las preguntas, lecturas y tareas originales. **No** cubre los audios de `audio/`, que son de VOA Learning English y de dominio público según sus términos (fuentes en [CREDITOS.md](CREDITOS.md)),
+ni la marca iTEP, que es de iTEP International.
